@@ -16,12 +16,70 @@
       },
       "relationships": {
         "parent": null,
+        "children": [
+          "knowledge:domain:quickstart-places-observed-at-iso8601",
+          "knowledge:domain:nwis-nodata-sentinel-negative-999999",
+          "knowledge:domain:story-map-must-answer-four-viewer-questions"
+        ]
+      }
+    },
+    {
+      "id": "knowledge:domain:quickstart-places-observed-at-iso8601",
+      "type": "concept",
+      "data": {
+        "title": "Quickstart places use ISO 8601 observed_at",
+        "description": "Three-feature teaching sample; timestamps are ISO 8601 strings with offset for contrast with D1 epoch ms.",
+        "category": "domain-proposed",
+        "path": "docs/domain/proposed/quickstart-places-observed-at-iso8601.md",
+        "tags": [
+          "domain",
+          "proposed"
+        ]
+      },
+      "relationships": {
+        "parent": "knowledge:domain:root",
+        "children": []
+      }
+    },
+    {
+      "id": "knowledge:domain:nwis-nodata-sentinel-negative-999999",
+      "type": "concept",
+      "data": {
+        "title": "NWIS uses -999999 as no-data sentinel",
+        "description": "Catalog ingest must treat -999999 as missing data to avoid plotting and aggregating fake extreme values.",
+        "category": "domain-proposed",
+        "path": "docs/domain/proposed/nwis-nodata-sentinel-negative-999999.md",
+        "tags": [
+          "domain",
+          "proposed"
+        ]
+      },
+      "relationships": {
+        "parent": "knowledge:domain:root",
+        "children": []
+      }
+    },
+    {
+      "id": "knowledge:domain:story-map-must-answer-four-viewer-questions",
+      "type": "concept",
+      "data": {
+        "title": "Story map must answer four viewer questions",
+        "description": "Catalog UIs must answer where it comes from, what it is, how to reuse it, and what is on screen now so first-time viewers can orient without reading JSON paths.",
+        "category": "domain-proposed",
+        "path": "docs/domain/proposed/story-map-must-answer-four-viewer-questions.md",
+        "tags": [
+          "domain",
+          "proposed"
+        ]
+      },
+      "relationships": {
+        "parent": "knowledge:domain:root",
         "children": []
       }
     }
   ],
   "metadata": {
-    "last_updated": "2026-05-19",
-    "total_nodes": 1
+    "last_updated": "2026-06-02",
+    "total_nodes": 4
   }
 }

@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>USGS NWIS Streamflow (FL stations) — Workshop Catalog</title>
+
+    <!-- Leaflet 1.9.4 (unpkg) -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <style>
+      :root {
+        --topbar-h: 56px;
+        --sidebar-w: 420px;
+        --bg: #0b1220;
+        --panel: #101a30;
+        --text: #e8eefc;
+        --muted: #aab7d6;
+        --border: rgba(255, 255, 255, 0.12);
+        --link: #9bd0ff;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      a {
+        color: var(--link);
+      }
+
+      .topbar {
+        height: var(--topbar-h);
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, #101a30 0%, #0b1220 100%);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      .topbar .brand {
+        font-weight: 650;
+        letter-spacing: 0.2px;
+      }
+
+      .layout {
+        height: calc(100vh - var(--topbar-h));
+        display: grid;
+        grid-template-columns: minmax(320px, var(--sidebar-w)) 1fr;
+      }
+
+      .sidebar {
+        overflow: auto;
+        border-right: 1px solid var(--border);
+        background: var(--panel);
+        padding: 16px 16px 40px;
+      }
+
+      .sidebar section {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 12px 10px;
+        margin-bottom: 12px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .sidebar h2 {
+        font-size: 14px;
+        margin: 0 0 8px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .site-list {
+        margin: 8px 0 0;
+        padding-left: 18px;
+      }
+
+      .site-list li {
+        margin: 6px 0;
+        line-height: 1.25;
+      }
+
+      .site-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+          "Courier New", monospace;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .content {
+        position: relative;
+        min-height: 300px;
+      }
+
+      /* The validator requires #map to be a real child element inside data-view. */
+      #map {
+        height: 100%;
+        width: 100%;
+      }
+
+      .map-shell {
+        height: 100%;
+      }
+    </style>
+
+    <!-- Schema.org Dataset JSON-LD (required by validator) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "name": "USGS NWIS streamflow (Florida stations, 24h) — workshop snapshot",
+        "description": "Workshop catalog that loads a local snapshot of USGS NWIS instantaneous values (iv) streamflow time series and renders multiple Florida sites on a Leaflet map.",
+        "url": "https://github.com/nikolacheng814-cloud/ucgis-agentloom-2026-workshop",
+        "license": "https://opensource.org/license/mit/",
+        "creator": { "@type": "Organization", "name": "UCGIS AgentLoom Workshop" },
+        "distribution": {
+          "@type": "DataDownload",
+          "contentUrl": "data/snapshots/d3-usgs-nwis-fl-stations-24h.json",
+          "encodingFormat": "application/json"
+        },
+        "dateModified": "2026-06-02"
+      }
+    </script>
+  </head>
+
+  <body>
+    <header class="topbar">
+      <div class="brand">Streamflow Catalog (D3) · Florida stations snapshot · Leaflet map</div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <section data-catalog-role="title">
+          <h2>Title</h2>
+          USGS NWIS Streamflow (Instantaneous Values) — Florida stations (6 gages) example catalog.
+        </section>
+
+        <section aria-label="At a glance">
+          <h2>At a glance</h2>
+          <ul class="site-list">
+            <li>
+              <strong>Where is this from?</strong>
+              USGS NWIS water services (instantaneous values).
+            </li>
+            <li>
+              <strong>What is it?</strong>
+              Streamflow (discharge) measurements over the last ~24 hours.
+            </li>
+            <li>
+              <strong>How to reuse?</strong>
+              Change site ids / parameter codes to map other gages and variables.
+            </li>
+            <li>
+              <strong>What’s on screen now?</strong>
+              <span class="site-mono"
+                >sites=<span id="glance-site-count">?</span> · param=<span id="glance-param">?</span> · points=<span
+                  id="glance-point-count"
+                  >?</span
+                > · window=<span id="glance-time-window">?</span
+              </span>
+              <div class="site-mono" style="margin-top: 4px">
+                filtered no-data: <span id="glance-nodata-filtered">?</span> (sentinel)
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section data-catalog-role="provenance">
+          <h2>Provenance</h2>
+          The U.S. Geological Survey (USGS) publishes near-real-time river gage observations through NWIS. This catalog uses a vendored snapshot of Florida stations to avoid live API dependencies.
+        </section>
+
+        <section data-catalog-role="acquisition">
+          <h2>Acquisition</h2>
+          This catalog loads a vendored NWIS “iv” JSON snapshot (no API key) for 24h of streamflow (parameterCd=00060) across 6 Florida sites.
+        </section>
+
+        <section data-catalog-role="data-shape">
+          <h2>Data shape</h2>
+          Each station (gage) includes a location (lat/lon), a parameter code (what is being measured), and a list of time-stamped readings. The file is nested, but the page extracts these into a simple “site + points” model.
+        </section>
+
+        <section data-catalog-role="processing">
+          <h2>Processing</h2>
+          This page fetches the local snapshot JSON, extracts site id + lat/lon + parameter code, filters any measurement equal to variable.noDataValue (e.g. -999999), and renders a Leaflet marker plus a sidebar summary.
+        </section>
+
+        <section data-catalog-role="kg-link">
+          <h2>KG link</h2>
+          This catalog is keyed to accepted domain knowledge nodes (titles):
+          <ul>
+            <li>“NWIS uses -999999 as no-data sentinel”</li>
+            <li>“Quickstart places use ISO 8601 observed_at” (timestamp-format contrast reference)</li>
+            <li>“Story map must answer four viewer questions” (narrative / at-a-glance)</li>
+          </ul>
+        </section>
+
+        <section data-catalog-role="reuse">
+          <h2>Reuse</h2>
+          Reuse for quick hydrology story maps: compare stations, spot gaps, and sanity-check trends. Swap site ids to cover a different region, or swap the parameter code to map other NWIS variables.
+        </section>
+
+        <section aria-label="Loaded sites">
+          <h2>Sites loaded</h2>
+          <div class="site-mono" id="load-status">Not loaded yet; open via http://localhost to allow fetch.</div>
+          <ul class="site-list" id="site-list"></ul>
+        </section>
+      </aside>
+
+      <main class="content">
+        <section data-catalog-role="data-view" class="map-shell">
+          <div id="map"></div>
+        </section>
+      </main>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script>
+      // Map scaffold. We later fit to loaded site(s).
+      const floridaCenter = [28.1, -82.4];
+      const map = L.map("map", { zoomControl: true }).setView(floridaCenter, 6);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      // Data source (relative to starter/streamflow-catalog/)
+      const SNAPSHOT_URL = "../../data/snapshots/d3-usgs-nwis-fl-stations-24h.json";
+
+      const $status = document.getElementById("load-status");
+      const $list = document.getElementById("site-list");
+
+      function asNumber(x) {
+        const n = Number(x);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      // Per accepted domain knowledge: treat declared noDataValue (commonly -999999) as missing.
+      function isNoData(valueNum, noDataValue) {
+        if (valueNum === null) return true;
+        if (noDataValue === null || noDataValue === undefined) return false;
+        return valueNum === Number(noDataValue);
+      }
+
+      function clearList() {
+        while ($list.firstChild) $list.removeChild($list.firstChild);
+      }
+
+      function addSiteListItem(site) {
+        const li = document.createElement("li");
+        li.innerHTML =
+          `<strong>${site.siteName || "(unnamed site)"}</strong><br/>` +
+          `<span class="site-mono">site ${site.siteId} · param ${site.parameterCode} · points ${site.points.length}</span>`;
+        $list.appendChild(li);
+      }
+
+      function markerPopupHtml(site) {
+        const latest = site.points[site.points.length - 1];
+        const latestLine = latest
+          ? `Latest: <strong>${latest.value}</strong> ${site.unitCode || ""}<br/><span class="site-mono">${latest.dateTime}</span>`
+          : "No non-sentinel points in the loaded window.";
+        return (
+          `<div>` +
+          `<div><strong>${site.siteName || "USGS NWIS site"}</strong></div>` +
+          `<div class="site-mono">site ${site.siteId} · param ${site.parameterCode}</div>` +
+          `<div style="margin-top:6px">${latestLine}</div>` +
+          `</div>`
+        );
+      }
+
+      async function loadSnapshot() {
+        clearList();
+        $status.textContent = `Loading ${SNAPSHOT_URL} ...`;
+
+        const resp = await fetch(SNAPSHOT_URL, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`fetch failed: ${resp.status} ${resp.statusText}`);
+
+        const json = await resp.json();
+        const timeSeries = json?.value?.timeSeries;
+        if (!Array.isArray(timeSeries)) throw new Error("Unexpected JSON: value.timeSeries[] not found");
+
+        const bounds = [];
+        let nSites = 0;
+        let totalPoints = 0;
+        let totalFiltered = 0;
+
+        const paramCodes = new Set();
+        let minDT = null;
+        let maxDT = null;
+
+        for (const ts of timeSeries) {
+          const siteId = ts?.sourceInfo?.siteCode?.[0]?.value ?? null;
+          const siteName = ts?.sourceInfo?.siteName ?? null;
+          const lat = asNumber(ts?.sourceInfo?.geoLocation?.geogLocation?.latitude);
+          const lon = asNumber(ts?.sourceInfo?.geoLocation?.geogLocation?.longitude);
+
+          const parameterCode = ts?.variable?.variableCode?.[0]?.value ?? null;
+          const unitCode = ts?.variable?.unit?.unitCode ?? null;
+          const noDataValue = ts?.variable?.noDataValue ?? -999999;
+
+          const rawValues = ts?.values?.[0]?.value;
+          const rawCount = Array.isArray(rawValues) ? rawValues.length : 0;
+          const points = Array.isArray(rawValues)
+            ? rawValues
+                .map((v) => {
+                  const valueNum = asNumber(v?.value);
+                  if (isNoData(valueNum, noDataValue)) return null;
+                  return {
+                    value: valueNum,
+                    dateTime: v?.dateTime ?? null,
+                    qualifiers: Array.isArray(v?.qualifiers) ? v.qualifiers : []
+                  };
+                })
+                .filter(Boolean)
+            : [];
+
+          totalPoints += points.length;
+          totalFiltered += Math.max(0, rawCount - points.length);
+          if (parameterCode) paramCodes.add(String(parameterCode));
+
+          for (const p of points) {
+            if (!p?.dateTime) continue;
+            if (minDT === null || p.dateTime < minDT) minDT = p.dateTime;
+            if (maxDT === null || p.dateTime > maxDT) maxDT = p.dateTime;
+          }
+
+          if (!siteId || lat === null || lon === null) {
+            // Skip malformed series; nothing to plot.
+            continue;
+          }
+
+          const site = {
+            siteId,
+            siteName,
+            lat,
+            lon,
+            parameterCode,
+            unitCode,
+            noDataValue,
+            points
+          };
+
+          nSites += 1;
+          addSiteListItem(site);
+
+          const m = L.marker([site.lat, site.lon]).addTo(map);
+          m.bindPopup(markerPopupHtml(site));
+          bounds.push([site.lat, site.lon]);
+        }
+
+        if (bounds.length > 0) {
+          map.fitBounds(bounds, { padding: [24, 24], maxZoom: 10 });
+        }
+
+        $status.textContent = `Loaded ${nSites} site(s) from snapshot.`;
+
+        const $glanceSites = document.getElementById("glance-site-count");
+        const $glanceParam = document.getElementById("glance-param");
+        const $glancePoints = document.getElementById("glance-point-count");
+        const $glanceWindow = document.getElementById("glance-time-window");
+        const $glanceFiltered = document.getElementById("glance-nodata-filtered");
+
+        if ($glanceSites) $glanceSites.textContent = String(nSites);
+        if ($glanceParam) $glanceParam.textContent = Array.from(paramCodes).sort().join(",") || "?";
+        if ($glancePoints) $glancePoints.textContent = String(totalPoints);
+        if ($glanceWindow) $glanceWindow.textContent = minDT && maxDT ? `${minDT} → ${maxDT}` : "?";
+        if ($glanceFiltered) $glanceFiltered.textContent = String(totalFiltered);
+      }
+
+      loadSnapshot().catch((err) => {
+        $status.textContent =
+          "Load failed. If you opened this file via file://, fetch may be blocked. Run: python -m http.server 8766 (repo root), then open http://localhost:8766/starter/streamflow-catalog/  :: " +
+          String(err);
+      });
+    </script>
+  </body>
+</html>

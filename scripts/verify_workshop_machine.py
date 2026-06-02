@@ -64,10 +64,12 @@ def check_port(port: int) -> bool:
 
 
 def check_venv_hint() -> bool:
-    venv_py = REPO / ".venv" / ("Scripts" if sys.platform == "win32" else "bin") / "python"
-    if venv_py.is_file():
-        ok(f".venv found ({venv_py})")
-        return True
+    bindir = REPO / ".venv" / ("Scripts" if sys.platform == "win32" else "bin")
+    candidates = [bindir / "python.exe", bindir / "python"] if sys.platform == "win32" else [bindir / "python"]
+    for venv_py in candidates:
+        if venv_py.is_file():
+            ok(f".venv found ({venv_py})")
+            return True
     fail(".venv not found — run: python -m venv .venv && pip install -r requirements.txt")
     return False
 
